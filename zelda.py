@@ -5,6 +5,7 @@ import os
 import pygame
 import pygame.sprite
 
+import constants
 from tileset import Tileset
 from tilemap import Tilemap
 from player import Player
@@ -14,27 +15,6 @@ from utils import (
     blockshaped,
     hex_reference_to_integer_from_int,
 )
-
-
-overworld_tile_file = "assets/overworldtiles.png"
-player_files: tuple[str, ...] = (
-    "assets/link_down1.png",
-    "assets/link_down2.png",
-    "assets/link_left1.png",
-    "assets/link_left2.png",
-    "assets/link_up1.png",
-    "assets/link_up2.png",
-)
-horizantal_flip_files: tuple[str, ...] = (
-    "assets/link_left1.png",
-    "assets/link_left2.png",
-)
-overworld_music_file = "assets/overworld.mp3"
-ROOM_WIDTH = 16
-ROOM_HEIGHT = 11
-OVERWORLD_COLS = 16
-STARTING_TILE = 117
-FPS = 60
 
 
 class Game:
@@ -56,25 +36,20 @@ class Game:
     TILE_WIDTH = 16
     TILE_HEIGHT = 16
 
-    ROOM_HEIGHT_PIXELS = ROOM_HEIGHT * TILE_HEIGHT
-    ROOM_WIDTH_PIXELS = ROOM_WIDTH * TILE_WIDTH
+    ROOM_HEIGHT_PIXELS = constants.ROOM_HEIGHT * TILE_HEIGHT
+    ROOM_WIDTH_PIXELS = constants.ROOM_WIDTH * TILE_WIDTH
     PLAYER_MOVEMENT_KEYS = (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT)
 
-    DIR_UP: tuple[int, int] = (0, -1)
-    DIR_DOWN: tuple[int, int] = (0, 1)
-    DIR_LEFT: tuple[int, int] = (-1, 0)
-    DIR_RIGHT: tuple[int, int] = (1, 0)
-
     DIR_MAP: dict[int, tuple[int, int]] = {
-        pygame.K_UP: DIR_UP,
-        pygame.K_DOWN: DIR_DOWN,
-        pygame.K_LEFT: DIR_LEFT,
-        pygame.K_RIGHT: DIR_RIGHT,
+        pygame.K_UP: constants.DIR_UP,
+        pygame.K_DOWN: constants.DIR_DOWN,
+        pygame.K_LEFT: constants.DIR_LEFT,
+        pygame.K_RIGHT: constants.DIR_RIGHT,
     }
 
     def __init__(self) -> None:
-        if not os.path.exists(overworld_tile_file):
-            raise FileNotFoundError(f"Tileset not found: {overworld_tile_file}")
+        if not os.path.exists(constants.overworld_tile_file):
+            raise FileNotFoundError(f"Tileset not found: {constants.overworld_tile_file}")
 
         pygame.init()
         self.screen = pygame.display.set_mode(
@@ -85,11 +60,11 @@ class Game:
 
         pygame.display.set_caption("Zelda")
         self.tileset = Tileset(
-            overworld_tile_file, size=(self.TILE_HEIGHT, self.TILE_WIDTH)
+            constants.overworld_tile_file, size=(self.TILE_HEIGHT, self.TILE_WIDTH)
         )
         self.tilemap = Tilemap(
             self.tileset,
-            size=(ROOM_HEIGHT, ROOM_WIDTH),
+            size=(constants.ROOM_HEIGHT, constants.ROOM_WIDTH),
             tile_width=self.TILE_WIDTH,
             tile_height=self.TILE_HEIGHT,
             map_offset=self.MAIN_TILE_MAP_OFFSET,
@@ -97,10 +72,11 @@ class Game:
         self.next_tilemap: Tilemap | None = None
         self.next_tilemap_loc: tuple[int, int] | None = None
         self.player = Player(
-            player_files,
-            horizantal_flip_files,
+            constants.player_files,
+            constants.horizantal_flip_files,
+            constants.player_attack_files,
             starting_loc=find_map_tile_location(
-                STARTING_TILE, ROOM_WIDTH, self.TILE_HEIGHT, self.TILE_WIDTH
+                constants.STARTING_TILE, constants.ROOM_WIDTH, self.TILE_HEIGHT, self.TILE_WIDTH
             ),
         )
         self.sprite_list = pygame.sprite.Group()
@@ -113,17 +89,17 @@ class Game:
         self.current_room: tuple[int, int] = (7, 7)
         self.overworld_rooms = blockshaped(
             parse_overworld_data("assets/nes_zelda_overworld_tile_map.txt", " "),
-            ROOM_HEIGHT,
-            ROOM_WIDTH,
+            constants.ROOM_HEIGHT,
+            constants.ROOM_WIDTH,
         )
         self.overworld_rooms_collision_data = blockshaped(
             parse_overworld_data("assets/nes_zelda_overworld_blocking_map.txt"),
-            ROOM_HEIGHT,
-            ROOM_WIDTH,
+            constants.ROOM_HEIGHT,
+            constants.ROOM_WIDTH,
         )
 
-        if os.path.exists(overworld_music_file):
-            pygame.mixer.music.load(overworld_music_file)
+        if os.path.exists(constants.overworld_music_file):
+            pygame.mixer.music.load(constants.overworld_music_file)
 
     def move_tilemap(self) -> None:
         if self.changing_rooms:
@@ -158,7 +134,7 @@ class Game:
                 )
                 self.next_tilemap = Tilemap(
                     self.tileset,
-                    size=(ROOM_HEIGHT, ROOM_WIDTH),
+                    size=(constants.ROOM_HEIGHT, constants.ROOM_WIDTH),
                     tile_width=self.TILE_WIDTH,
                     tile_height=self.TILE_HEIGHT,
                     map_offset=self.MAIN_TILE_MAP_OFFSET,
@@ -169,7 +145,7 @@ class Game:
 
                 if (
                     new_room_row < 0
-                    or new_room_row >= len(self.overworld_rooms) // OVERWORLD_COLS
+                    or new_room_row >= len(self.overworld_rooms) // constants.OVERWORLD_COLS
                 ):
                     self.changing_rooms = False
                     self.next_tilemap = None
@@ -178,7 +154,7 @@ class Game:
                 self.current_room = (new_room_row, new_room_col)
 
                 room_index = (
-                    self.current_room[0] * OVERWORLD_COLS + self.current_room[1]
+                    self.current_room[0] * constants.OVERWORLD_COLS + self.current_room[1]
                 )
                 self.next_tilemap.set_room(
                     self.overworld_rooms[room_index],
@@ -213,7 +189,7 @@ class Game:
             self.screen.blit(self.next_tilemap.image, self.next_tilemap_loc)
 
     def run(self) -> None:
-        room_index = self.current_room[0] * OVERWORLD_COLS + self.current_room[1]
+        room_index = self.current_room[0] * constants.OVERWORLD_COLS + self.current_room[1]
         self.tilemap.set_room(
             self.overworld_rooms[room_index],
             self.overworld_rooms_collision_data[room_index],
@@ -222,7 +198,7 @@ class Game:
         self.render_tilemap()
         self.render_info_screen()
 
-        if os.path.exists(overworld_music_file):
+        if os.path.exists(constants.overworld_music_file):
             pygame.mixer.music.play(-1)
 
         while self.running:
@@ -230,6 +206,8 @@ class Game:
                 if event.type == pygame.QUIT:
                     self.running = False
                 elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_z:
+                        self.player.attack()
                     if event.key in self.PLAYER_MOVEMENT_KEYS:
                         self.player.set_velocity(self.DIR_MAP[event.key])
                 elif event.type == pygame.KEYUP:
@@ -240,7 +218,7 @@ class Game:
             self.handle_room_change_state()
             self.move_tilemap()
             self.update_display()
-            self.clock.tick(FPS)
+            self.clock.tick(constants.FPS)
         pygame.quit()
 
     def update_display(self) -> None:
