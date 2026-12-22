@@ -147,7 +147,8 @@ class Player(pygame.sprite.Sprite):
     def update(self) -> None:
         if self.is_attacking:
             self.set_attack_image()
-            self.attack_is_over()
+            if self.attack_is_over():
+                self.set_walking_image()
         elif self.is_moving:
             self.move(self.velocity)
             if self.time_frame_has_passed():
