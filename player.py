@@ -129,7 +129,7 @@ class Player(pygame.sprite.Sprite):
     def stop(self, dir: tuple[int, int]) -> None:
         if dir == self.dir:
             self.is_moving = False
-            self.dir = (0, 0)
+            # self.dir = (0, 0)  # this makes it so when you attack we no longer remember the direction link is facing and hard errors on the animation call
             self.velocity = (0.0, 0.0)
 
     def time_frame_has_passed(self) -> bool:
