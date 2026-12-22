@@ -122,7 +122,7 @@ class Player(pygame.sprite.Sprite):
         return False
 
     def should_be_moving(self, tile_rects: list[pygame.Rect]) -> bool:
-        if self.is_moving:
+        if self.is_moving or self.is_attacking:
             test_rect = self.wall_collision_rect.move(self.velocity)
             if not test_rect.collidelistall(tile_rects):
                 return True
