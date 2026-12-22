@@ -10,11 +10,13 @@ class Player(pygame.sprite.Sprite):
         self,
         files: tuple[str, ...],
         horizantal_flip_files: tuple[str, ...],
+        player_attack_files: tuple[str, ...],
         speed: float = 1.8,
         starting_loc: tuple[int, int] = (0, 0),
     ) -> None:
         super().__init__()
         self.images: list[pygame.Surface] = []
+        self.attack_images: list[pygame.Surface] = []
         loaded_images: dict[str, pygame.Surface] = {}
 
         for file in files:
@@ -30,6 +32,13 @@ class Player(pygame.sprite.Sprite):
             if file not in loaded_images:
                 loaded_images[file] = pygame.image.load(file).convert_alpha()
             self.images.append(pygame.transform.flip(loaded_images[file], True, False))
+        
+        for file in player_attack_files:
+            if not os.path.exists(file):
+                raise FileNotFoundError(f"Player sprite file not found: {file}")
+            if file not in loaded_images:
+                loaded_images[file] = pygame.image.load(file).convert_alpha()
+            self.attack_images.append(loaded_images[file])
 
         self.image = self.images[0]
         self.rect = self.image.get_rect()
@@ -41,6 +50,11 @@ class Player(pygame.sprite.Sprite):
             self.rect.width - 4,
             self.rect.height // 2,
         )
+
+        self.is_attacking = False
+        self.last_attack = pygame.time.get_ticks()
+        self.attack_duration = 200 # ms
+
         self.speed = speed
         self.velocity: tuple[float, float] = (0.0, 0.0)
         self.dir: tuple[int, int] = (0, 1)
@@ -55,6 +69,14 @@ class Player(pygame.sprite.Sprite):
             (0, 1): (self.images[0], self.images[1]),
             (-1, 0): (self.images[2], self.images[3]),
             (1, 0): (self.images[6], self.images[7]),
+        }
+        self.DIR_TO_ATTACK_IMAGES_MAP: dict[
+            tuple[int, int], tuple[pygame.Surface, pygame.Surface]
+        ] = {
+             (0, -1): self.attack_images[0],
+            (0, 1): self.attack_images[1],
+            (-1, 0): self.attack_images[2],
+            (1, 0): self.attack_images[3],
         }
 
     def is_walking_over_edge(
@@ -74,16 +96,28 @@ class Player(pygame.sprite.Sprite):
             return True
         return False
 
+    def attack(self) -> None:
+        if not self.is_attacking:
+            self.is_attacking = True
+            self.last_attack = pygame.time.get_ticks()
+
     def flip_walking_frame(self) -> None:
         self.walking_frame = (self.walking_frame + 1) % 2
 
     def set_walking_image(self) -> None:
         self.image = self.DIR_TO_IMAGES_MAP[self.dir][self.walking_frame]
 
+    def set_attack_image(self) -> None:
+        self.image = self.DIR_TO_ATTACK_IMAGES_MAP[self.dir]
+
     def set_velocity(self, dir: tuple[int, int]) -> None:
         self.is_moving = True
         self.velocity = (self.speed * dir[0], self.speed * dir[1])
         self.dir = dir
+
+    def attack_is_over(self) -> bool:
+        if self.is_attacking and self.last_attack + self.attack_duration < pygame.time.get_ticks():
+            self.is_attacking = False
 
     def should_be_moving(self, tile_rects: list[pygame.Rect]) -> bool:
         if self.is_moving:
@@ -109,8 +143,13 @@ class Player(pygame.sprite.Sprite):
         self.wall_collision_rect.move_ip(velocity)
 
     def update(self) -> None:
-        if self.is_moving:
+        if self.is_attacking:
+            self.set_attack_image()
+            self.attack_is_over()
+        elif self.is_moving:
             self.move(self.velocity)
             if self.time_frame_has_passed():
                 self.flip_walking_frame()
+            self.set_walking_image()
+        else:
             self.set_walking_image()

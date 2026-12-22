@@ -29,6 +29,12 @@ horizantal_flip_files: tuple[str, ...] = (
     "assets/link_left1.png",
     "assets/link_left2.png",
 )
+player_attack_files: tuple[str, ...] = (
+    "assets/link_attack_down.png",
+    "assets/link_attack_left.png",
+    "assets/link_attack_right.png",
+    "assets/link_attack_up.png"
+)
 overworld_music_file = "assets/overworld.mp3"
 ROOM_WIDTH = 16
 ROOM_HEIGHT = 11
@@ -99,6 +105,7 @@ class Game:
         self.player = Player(
             player_files,
             horizantal_flip_files,
+            player_attack_files,
             starting_loc=find_map_tile_location(
                 STARTING_TILE, ROOM_WIDTH, self.TILE_HEIGHT, self.TILE_WIDTH
             ),
@@ -230,6 +237,8 @@ class Game:
                 if event.type == pygame.QUIT:
                     self.running = False
                 elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_z:
+                        self.player.attack()
                     if event.key in self.PLAYER_MOVEMENT_KEYS:
                         self.player.set_velocity(self.DIR_MAP[event.key])
                 elif event.type == pygame.KEYUP:
