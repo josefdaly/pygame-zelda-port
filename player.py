@@ -4,6 +4,8 @@ import os
 
 import pygame
 
+from constants import DIR_UP, DIR_LEFT
+
 
 class Player(pygame.sprite.Sprite):
     def __init__(
@@ -98,6 +100,7 @@ class Player(pygame.sprite.Sprite):
 
     def attack(self) -> None:
         if not self.is_attacking:
+            self._prevent_attack_slide(start=True)
             self.is_attacking = True
             self.last_attack = pygame.time.get_ticks()
 
@@ -106,6 +109,19 @@ class Player(pygame.sprite.Sprite):
 
     def set_walking_image(self) -> None:
         self.image = self.DIR_TO_IMAGES_MAP[self.dir][self.walking_frame]
+
+    def _prevent_attack_slide(self, start: bool | None = None) -> None:
+        """hacky? moving the link sprite for the size of link on up and left attacks so he remains stationary"""
+        if start:
+            if self.dir == DIR_UP:
+                self.rect.y -= self.rect.height
+            elif self.dir == DIR_LEFT:
+                self.rect.x -= self.rect.width
+        else:
+            if self.dir == DIR_UP:
+                self.rect.y += self.rect.height
+            elif self.dir == DIR_LEFT:
+                self.rect.x += self.rect.width
 
     def set_attack_image(self) -> None:
         self.image = self.DIR_TO_ATTACK_IMAGES_MAP[self.dir]
@@ -117,6 +133,7 @@ class Player(pygame.sprite.Sprite):
 
     def attack_is_over(self) -> bool:
         if self.is_attacking and self.last_attack + self.attack_duration < pygame.time.get_ticks():
+            self._prevent_attack_slide(start=False)
             self.is_attacking = False
             return True
         return False
