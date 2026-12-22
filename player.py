@@ -73,10 +73,10 @@ class Player(pygame.sprite.Sprite):
         self.DIR_TO_ATTACK_IMAGES_MAP: dict[
             tuple[int, int], tuple[pygame.Surface, pygame.Surface]
         ] = {
-             (0, -1): self.attack_images[0],
-            (0, 1): self.attack_images[1],
-            (-1, 0): self.attack_images[2],
-            (1, 0): self.attack_images[3],
+             (0, -1): self.attack_images[3],
+            (0, 1): self.attack_images[0],
+            (-1, 0): self.attack_images[1],
+            (1, 0): self.attack_images[2],
         }
 
     def is_walking_over_edge(
