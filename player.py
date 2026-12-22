@@ -118,6 +118,8 @@ class Player(pygame.sprite.Sprite):
     def attack_is_over(self) -> bool:
         if self.is_attacking and self.last_attack + self.attack_duration < pygame.time.get_ticks():
             self.is_attacking = False
+            return True
+        return False
 
     def should_be_moving(self, tile_rects: list[pygame.Rect]) -> bool:
         if self.is_moving:
